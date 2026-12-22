@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b2a">
+<title>KIRANA HISAB - UM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f6f3;color:#183326}
+header{background:#123b2a;color:white;padding:20px;text-align:center}
+header h2{margin:0}
+header p{margin:6px 0 0;color:#d3eadb}
+.container{max-width:650px;margin:auto;padding:15px}
+.card{background:white;padding:18px;border-radius:14px;margin:12px 0;box-shadow:0 2px 12px #0001}
+h3{margin-top:0;color:#145c37}
+input,select,button{width:100%;padding:13px;margin:7px 0;border:1px solid #ccd8cf;border-radius:9px;font-size:16px}
+button{background:#168348;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e5eee8;color:#16452d}
+button.danger{background:#b52c2c}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1}
+.small{font-size:13px;color:#66766b}
+.item{border-bottom:1px solid #e5eae6;padding:12px 0}
+.amount{font-size:24px;font-weight:bold;color:#168348}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🛒 KIRANA HISAB - UM</h2>
+<p>Digital Grocery Store Management</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="auth">
+<h3>Login / Register</h3>
+<input id="name" placeholder="आपका पूरा नाम (नए ग्राहक)">
+<input id="email" type="email" placeholder="Email Address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="register()">नया अकाउंट बनाएँ</button>
+<button class="secondary" onclick="login()">Login करें</button>
+<p class="small" id="authMsg"></p>
+</div>
+
+<div id="app" class="hidden">
+<div class="card">
+<div id="welcome"></div>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+
+<div id="customer">
+<div class="card">
+<h3>➕ सामान की एंट्री</h3>
+<label>सामान का नाम</label>
+<input id="product" placeholder="जैसे नमकीन, सिगरेट, दूध">
+<label>मात्रा</label>
+<input id="qty" type="number" min="1" value="1">
+<label>एक सामान की कीमत (₹)</label>
+<input id="price" type="number" min="0" step="0.01" placeholder="कीमत">
+<label>पेमेंट का प्रकार</label>
+<select id="payment">
+<option value="नकद">नकद</option>
+<option value="उधार">उधार</option>
+</select>
+<div class="amount" id="total">कुल: ₹0</div>
+<button onclick="addPurchase()">खरीदारी सेव करें</button>
+<p class="small" id="saveMsg"></p>
+</div>
+
+<div class="card">
+<h3>📋 मेरी खरीदारी</h3>
+<div id="myPurchases">लोड हो रहा है...</div>
+</div>
+</div>
+
+<div id="admin" class="hidden">
+<div class="card">
+<h3>👑 Owner Admin Dashboard</h3>
+<div class="amount" id="sales">₹0</div>
+<p>कुल दर्ज खरीदारी</p>
+</div>
+<div class="card">
+<h3>सभी ग्राहकों की खरीदारी</h3>
+<button onclick="loadAdmin()">Refresh Report</button>
+<div class="scroll" id="allPurchases"></div>
+</div>
+</div>
+</div>
+</div>
+
+<script type="module">
+import {initializeApp} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,
+signInWithEmailAndPassword,signOut,onAuthStateChanged}
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getFirestore,collection,addDoc,getDocs,
+query,where,orderBy,serverTimestamp}
+from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+/* अपना Firebase Configuration यहाँ डालें */
+const firebaseConfig = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_AUTH_DOMAIN",
+  projectId: "PASTE_PROJECT_ID",
+  storageBucket: "PASTE_STORAGE_BUCKET",
+  messagingSenderId: "PASTE_MESSAGING_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+
+/* यहाँ मालिक का वही Gmail डालें जिससे Admin login करेगा */
+const OWNER_EMAIL = "YOUR_OWNER_EMAIL@gmail.com";
+
+const appFirebase=initializeApp(firebaseConfig);
+const auth=getAuth(appFirebase);
+const db=getFirestore(appFirebase);
+
+const $=id=>document.getElementById(id);
+let currentUser=null;
+
+$("qty").addEventListener("input",updateTotal);
+$("price").addEventListener("input",updateTotal);
+
+function updateTotal(){
+ const total=(Number($("qty").value)||0)*(Number($("price").value)||0);
+ $("total").textContent="कुल: ₹"+total.toFixed(2);
+}
+window.register=async()=>{
+ try{
+  const name=$("name").value.trim();
+  if(!name) throw Error("अपना नाम लिखें");
+  const cred=await createUserWithEmailAndPassword(
+   auth,$("email").value.trim(),$("password").value);
+  await addDoc(collection(db,"profiles"),{
+   uid:cred.user.uid,name,email:cred.user.email,
+   createdAt:serverTimestamp()
+  });
+  $("authMsg").textContent="अकाउंट बन गया!";
+ }catch(e){$("authMsg").textContent=e.message}
+};
+window.login=async()=>{
+ try{
+  await signInWithEmailAndPassword(auth,
+   $("email").value.trim(),$("password").value);
+ }catch(e){$("authMsg").textContent=e.message}
+};
+window.logout=()=>signOut(auth);
+
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;
+ $("auth").classList.toggle("hidden",!!user);
+ $("app").classList.toggle("hidden",!user);
+ if(!user)return;
+ const isAdmin=user.email.toLowerCase()===OWNER_EMAIL.toLowerCase();
+ $("welcome").textContent="नमस्ते, "+(user.email);
+ $("customer").classList.toggle("hidden",isAdmin);
+ $("admin").classList.toggle("hidden",!isAdmin);
+ if(isAdmin)loadAdmin();
+ else loadMine();
+});
+
+window.addPurchase=async()=>{
+ try{
+  const product=$("product").value.trim();
+  const qty=Number($("qty").value);
+  const price=Number($("price").value);
+  if(!product||qty<=0||price<0||!Number.isFinite(qty)||!Number.isFinite(price))
+   throw Error("सामान, सही मात्रा और कीमत भरें");
+  const total=qty*price;
+  await addDoc(collection(db,"purchases"),{
+   uid:currentUser.uid,
+   customerEmail:currentUser.email,
+   product,qty,price,total,
+   payment:$("payment").value,
+   createdAt:serverTimestamp()
+  });
+  $("saveMsg").textContent="खरीदारी सेव हो गई!";
+  $("product").value="";
+  $("qty").value=1;
+  $("price").value="";
+  updateTotal();
+  loadMine();
+ }catch(e){$("saveMsg").textContent=e.message}
+};
+
+async function loadMine(){
+ try{
+  const q=query(collection(db,"purchases"),
+   where("uid","==",currentUser.uid));
+  const snap=await getDocs(q);
+  let html="",sum=0;
+  snap.forEach(doc=>{
+   const d=doc.data();sum+=d.total;
+   html+=`<div class="item">
+   <b>${escapeHtml(d.product)}</b> × ${d.qty}
+   <br>₹${Number(d.total).toFixed(2)} · ${escapeHtml(d.payment)}
+   </div>`;
+  });
+  $("myPurchases").innerHTML=html||"अभी कोई खरीदारी नहीं है।";
+ }catch(e){$("myPurchases").textContent=e.message}
+}
+window.loadAdmin=async()=>{
+ try{
+  const snap=await getDocs(collection(db,"purchases"));
+  let html="<table><tr><th>Customer</th><th>सामान</th><th>Qty</th><th>कुल</th><th>पेमेंट</th></tr>";
+  let sum=0;
+  snap.forEach(doc=>{
+   const d=doc.data();sum+=Number(d.total)||0;
+   html+=`<tr><td>${escapeHtml(d.customerEmail)}</td>
+   <td>${escapeHtml(d.product)}</td><td>${d.qty}</td>
+   <td>₹${Number(d.total).toFixed(2)}</td>
+   <td>${escapeHtml(d.payment)}</td></tr>`;
+  });
+  $("allPurchases").innerHTML=html+"</table>";
+  $("sales").textContent="₹"+sum.toFixed(2);
+ }catch(e){$("allPurchases").textContent=e.message}
+};
+function escapeHtml(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+</script>
+</body>
+</html>
