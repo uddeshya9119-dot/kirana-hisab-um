@@ -13,30 +13,43 @@ body{margin:0;font-family:Arial,sans-serif;background:#f2f6f3;color:#183326}
 header{background:#123b2a;color:white;padding:20px;text-align:center}
 header h2{margin:0}
 header p{margin:6px 0 0;color:#d3eadb}
-.container{max-width:800px;margin:auto;padding:15px}
-.card{background:white;padding:18px;border-radius:14px;margin:12px 0;box-shadow:0 2px 12px #0001}
+.container{max-width:850px;margin:auto;padding:14px}
+.card{background:white;padding:17px;border-radius:14px;margin:12px 0;box-shadow:0 2px 12px #0001}
 h3{margin-top:0;color:#145c37}
 input,select,button{width:100%;padding:13px;margin:7px 0;border:1px solid #ccd8cf;border-radius:9px;font-size:16px}
 button{background:#168348;color:white;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#e5eee8;color:#16452d}
+button.danger{background:#b83232}
 button.dark{background:#145c37}
-.amount{font-size:24px;font-weight:bold;color:#168348}
-.hidden{display:none}
+button:disabled{opacity:.5}
+.hidden{display:none!important}
 .small{font-size:13px;color:#66766b}
+.amount{font-size:25px;font-weight:bold;color:#168348}
 .item{border-bottom:1px solid #e5eae6;padding:12px 0}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
-.scroll{overflow-x:auto}
-.customerBox{padding:13px;border:1px solid #dce8df;border-radius:10px;margin:9px 0;background:#f9fcfa}
-.customerBox button{margin-top:8px}
+.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.product-card{border:1px solid #dce8df;border-radius:12px;padding:12px;background:#fbfdfb}
+.product-card h4{margin:5px 0;color:#145c37}
+.product-price{font-size:20px;font-weight:bold;color:#168348}
+.product-card button{padding:10px}
+.qty-controls{display:flex;align-items:center;gap:8px;margin-top:8px}
+.qty-controls button{width:42px;margin:0;padding:9px}
+.qty-controls span{font-weight:bold;min-width:25px;text-align:center}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.stat{background:#edf6ef;padding:12px;border-radius:10px}
-.stat b{display:block;font-size:18px;color:#168348;margin-top:5px}
+.stat{background:#edf6ef;padding:13px;border-radius:10px}
+.stat b{display:block;font-size:19px;color:#168348;margin-top:6px}
+.customerBox{padding:13px;border:1px solid #dce8df;border-radius:10px;margin:9px 0;background:#f9fcfa}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px}
+td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#edf6ef}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;background:#fff0d6;color:#875500;padding:5px 9px;border-radius:20px;font-size:12px}
+.good{color:#168348;font-weight:bold}
+hr{border:0;border-top:1px solid #e1e8e3;margin:14px 0}
+@media(min-width:600px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 
 <body>
-
 <header>
 <h2>🛒 KIRANA HISAB - UM</h2>
 <p>Digital Grocery Store Management</p>
@@ -44,17 +57,15 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 
 <div class="container">
 
+<!-- LOGIN / REGISTER -->
 <div class="card" id="auth">
 <h3>Login / Register</h3>
-
-<input id="name" placeholder="आपका पूरा नाम (नए ग्राहक)">
+<input id="name" placeholder="पूरा नाम (नए ग्राहक)">
 <input id="phone" type="tel" maxlength="10" placeholder="मोबाइल नंबर (10 अंक)">
 <input id="email" type="email" placeholder="Email Address">
 <input id="password" type="password" placeholder="Password">
-
 <button onclick="register()">नया अकाउंट बनाएँ</button>
 <button class="secondary" onclick="login()">Login करें</button>
-
 <p class="small" id="authMsg"></p>
 </div>
 
@@ -65,7 +76,8 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 <button class="secondary" onclick="logout()">Logout</button>
 </div>
 
-<div id="customer">
+<!-- CUSTOMER -->
+<div id="customer" class="hidden">
 
 <div class="card">
 <h3>👤 मेरी जानकारी</h3>
@@ -76,26 +88,31 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 </div>
 
 <div class="card">
-<h3>➕ सामान की एंट्री</h3>
+<h3>💰 मेरा उधार खाता</h3>
+<div class="stats">
+<div class="stat">कुल खरीदारी<b id="myTotal">₹0.00</b></div>
+<div class="stat">जमा पेमेंट<b id="myPaid">₹0.00</b></div>
+</div>
+<div class="stat" style="margin-top:10px">
+बाकी उधार
+<b class="amount" id="myBalance">₹0.00</b>
+</div>
+<div id="myPaymentHistory" class="small"></div>
+</div>
 
-<label>सामान का नाम</label>
-<input id="product" placeholder="जैसे नमकीन, दूध">
+<div class="card">
+<h3>🛍️ दुकान के सामान</h3>
+<p class="small">सामान पर क्लिक करके Cart में जोड़ें।</p>
+<div id="shopProducts">सामान लोड हो रहा है...</div>
+</div>
 
-<label>मात्रा</label>
-<input id="qty" type="number" min="1" value="1">
-
-<label>एक सामान की कीमत (₹)</label>
-<input id="price" type="number" min="0.01" step="0.01" placeholder="कीमत">
-
-<label>पेमेंट का प्रकार</label>
-<select id="payment">
-<option value="नकद">नकद</option>
-<option value="उधार">उधार</option>
-</select>
-
-<div class="amount" id="total">कुल: ₹0.00</div>
-<button onclick="addPurchase()">खरीदारी सेव करें</button>
-<p class="small" id="saveMsg"></p>
+<div class="card">
+<h3>🛒 मेरा Cart</h3>
+<div id="cartItems">आपका Cart खाली है।</div>
+<hr>
+<div class="amount" id="cartTotal">कुल: ₹0.00</div>
+<button onclick="checkout()">उधार में Order Confirm करें</button>
+<p class="small" id="cartMsg"></p>
 </div>
 
 <div class="card">
@@ -105,20 +122,35 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 
 </div>
 
+<!-- OWNER -->
 <div id="admin" class="hidden">
 
 <div class="card">
 <h3>👑 Owner Admin Dashboard</h3>
-
 <div class="amount" id="sales">₹0.00</div>
-<p>कुल दर्ज खरीदारी</p>
-
+<p>कुल खरीदारी</p>
 <div class="stats">
-<div class="stat">नकद<b id="cashTotal">₹0.00</b></div>
-<div class="stat">उधार<b id="creditTotal">₹0.00</b></div>
+<div class="stat">कुल जमा<b id="paidTotal">₹0.00</b></div>
+<div class="stat">बाकी उधार<b id="balanceTotal">₹0.00</b></div>
+</div>
+<button class="secondary" onclick="loadAdmin()">🔄 Refresh Dashboard</button>
 </div>
 
-<button onclick="loadAdmin()">🔄 Refresh Report</button>
+<div class="card">
+<h3>➕ नया सामान जोड़ें / बदलें</h3>
+<input id="productId" type="hidden">
+<label>सामान का नाम</label>
+<input id="newProductName" placeholder="जैसे दूध, नमकीन, बिस्कुट">
+<label>कीमत (₹)</label>
+<input id="newProductPrice" type="number" min="0.01" step="0.01" placeholder="सामान की कीमत">
+<button onclick="saveProduct()">सामान सेव करें</button>
+<button class="secondary" onclick="clearProductForm()">नया सामान जोड़ें</button>
+<p class="small" id="productMsg"></p>
+</div>
+
+<div class="card">
+<h3>📦 मेरी Product List</h3>
+<div id="adminProducts">लोड हो रहा है...</div>
 </div>
 
 <div class="card">
@@ -131,7 +163,20 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 <div class="scroll" id="allPurchases"></div>
 </div>
 
-<div class="card" id="customerDetailCard">
+<div class="card">
+<h3>💳 ग्राहक का पेमेंट दर्ज करें</h3>
+<p class="small">ग्राहक चुनें और मिली हुई रकम दर्ज करें।</p>
+<select id="paymentCustomer">
+<option value="">ग्राहक चुनें</option>
+</select>
+<div id="selectedBalance" class="small"></div>
+<input id="receivedAmount" type="number" min="0.01" step="0.01" placeholder="मिली हुई रकम ₹">
+<input id="paymentNote" placeholder="नोट (जैसे नकद जमा)">
+<button onclick="recordPayment()">पेमेंट सेव करें</button>
+<p class="small" id="paymentMsg"></p>
+</div>
+
+<div class="card">
 <h3>🔎 ग्राहक का पूरा हिसाब</h3>
 <div id="customerDetail">किसी ग्राहक को चुनें।</div>
 </div>
@@ -152,7 +197,8 @@ signInWithEmailAndPassword,signOut,onAuthStateChanged
 
 import {
 getFirestore,collection,addDoc,getDocs,
-doc,setDoc,query,where,serverTimestamp
+doc,setDoc,getDoc,query,where,serverTimestamp,
+deleteDoc,updateDoc,writeBatch
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 /* FIREBASE CONFIG */
@@ -166,30 +212,42 @@ messagingSenderId: "525518161260",
 appId: "1:525518161260:web:cc0ee81889afc47cf79f49"
 };
 
-/* OWNER UID */
-
 const OWNER_UID = "9RhTUQZ94aPorjtabUFTzqENHPo2";
 
-const appFirebase=initializeApp(firebaseConfig);
-const auth=getAuth(appFirebase);
-const db=getFirestore(appFirebase);
+const firebaseApp=initializeApp(firebaseConfig);
+const auth=getAuth(firebaseApp);
+const db=getFirestore(firebaseApp);
 
 const $=id=>document.getElementById(id);
 
 let currentUser=null;
 let currentProfile={};
+let cart={};
+let productCache=[];
+let customerCache={};
+let balanceCache={};
 
-$("qty").addEventListener("input",updateTotal);
-$("price").addEventListener("input",updateTotal);
+/* HELPERS */
 
-function updateTotal(){
-const qty=Number($("qty").value)||0;
-const price=Number($("price").value)||0;
-$("total").textContent="कुल: ₹"+(qty*price).toFixed(2);
+function money(n){
+return "₹"+(Number(n)||0).toFixed(2);
 }
 
-function validPhone(phone){
-return /^[6-9][0-9]{9}$/.test(phone);
+function validPhone(p){
+return /^[6-9][0-9]{9}$/.test(p);
+}
+
+function escapeHtml(s){
+return String(s??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[c]);
+}
+
+function dateText(ts){
+if(!ts)return "अभी";
+try{
+return ts.toDate().toLocaleString("hi-IN");
+}catch(e){return "अभी";}
 }
 
 /* REGISTER */
@@ -212,7 +270,7 @@ await setDoc(doc(db,"users",cred.user.uid),{
 uid:cred.user.uid,
 name:name,
 phone:phone,
-email:cred.user.email,
+email:email,
 createdAt:serverTimestamp()
 });
 
@@ -257,9 +315,11 @@ $("customer").classList.toggle("hidden",isAdmin);
 $("admin").classList.toggle("hidden",!isAdmin);
 
 if(isAdmin){
-loadAdmin();
+await loadAdmin();
 }else{
 await loadProfile();
+await loadShop();
+await loadCustomerAccount();
 await loadMine();
 }
 });
@@ -268,20 +328,11 @@ await loadMine();
 
 async function loadProfile(){
 try{
-const snap=await getDocs(query(
-collection(db,"users"),
-where("uid","==",currentUser.uid)
-));
-
-if(!snap.empty){
-currentProfile=snap.docs[0].data();
-}else{
-currentProfile={};
-}
+const snap=await getDoc(doc(db,"users",currentUser.uid));
+currentProfile=snap.exists()?snap.data():{};
 
 $("profileName").value=currentProfile.name||"";
 $("profilePhone").value=currentProfile.phone||"";
-
 }catch(e){
 $("profileMsg").textContent=e.message;
 }
@@ -304,7 +355,6 @@ updatedAt:serverTimestamp()
 },{merge:true});
 
 currentProfile={...currentProfile,name,phone};
-
 $("profileMsg").textContent="जानकारी सेव हो गई!";
 
 }catch(e){
@@ -312,83 +362,288 @@ $("profileMsg").textContent=e.message;
 }
 };
 
-/* ADD PURCHASE */
+/* OWNER PRODUCT MANAGEMENT */
 
-window.addPurchase=async()=>{
+window.clearProductForm=()=>{
+$("productId").value="";
+$("newProductName").value="";
+$("newProductPrice").value="";
+$("productMsg").textContent="";
+};
+
+window.saveProduct=async()=>{
+try{
+if(!currentUser||currentUser.uid!==OWNER_UID)
+throw Error("केवल Owner सामान जोड़ सकता है");
+
+const id=$("productId").value;
+const name=$("newProductName").value.trim();
+const price=Number($("newProductPrice").value);
+
+if(!name)throw Error("सामान का नाम लिखें");
+if(!Number.isFinite(price)||price<=0)
+throw Error("सही कीमत लिखें");
+
+const data={
+name:name,
+price:price,
+updatedAt:serverTimestamp()
+};
+
+if(id){
+await updateDoc(doc(db,"products",id),data);
+$("productMsg").textContent="सामान अपडेट हो गया!";
+}else{
+await addDoc(collection(db,"products"),{
+...data,
+createdAt:serverTimestamp()
+});
+$("productMsg").textContent="नया सामान जुड़ गया!";
+}
+
+clearProductForm();
+await loadAdmin();
+
+}catch(e){
+$("productMsg").textContent=e.message;
+}
+};
+
+window.editProduct=(id)=>{
+const p=productCache.find(x=>x.id===id);
+if(!p)return;
+
+$("productId").value=id;
+$("newProductName").value=p.name||"";
+$("newProductPrice").value=p.price||"";
+$("productMsg").textContent="अब बदलाव करके सामान सेव करें।";
+window.scrollTo({top:0,behavior:"smooth"});
+};
+
+window.removeProduct=async(id)=>{
+if(!confirm("क्या यह सामान हटाना चाहते हैं?"))return;
+
+try{
+await deleteDoc(doc(db,"products",id));
+await loadAdmin();
+}catch(e){
+alert(e.message);
+}
+};
+
+async function getProducts(){
+const snap=await getDocs(collection(db,"products"));
+return snap.docs.map(d=>({id:d.id,...d.data()}));
+}
+
+function renderAdminProducts(){
+let html="";
+
+productCache.forEach(p=>{
+html+=`
+<div class="customerBox">
+<b>${escapeHtml(p.name)}</b>
+<br><span class="product-price">${money(p.price)}</span>
+<button onclick="editProduct('${p.id}')">✏️ Edit</button>
+<button class="danger" onclick="removeProduct('${p.id}')">Delete</button>
+</div>`;
+});
+
+$("adminProducts").innerHTML=html||"अभी कोई सामान नहीं जोड़ा गया है।";
+}
+
+/* CUSTOMER SHOP */
+
+async function loadShop(){
+try{
+productCache=await getProducts();
+renderShop();
+}catch(e){
+$("shopProducts").textContent=e.message;
+}
+}
+
+function renderShop(){
+if(!productCache.length){
+$("shopProducts").innerHTML="अभी दुकान में सामान उपलब्ध नहीं है।";
+return;
+}
+
+let html='<div class="product-grid">';
+
+productCache.forEach(p=>{
+html+=`
+<div class="product-card">
+<h4>${escapeHtml(p.name)}</h4>
+<div class="product-price">${money(p.price)}</div>
+<button onclick="addToCart('${p.id}')">+ Cart में जोड़ें</button>
+</div>`;
+});
+
+html+="</div>";
+$("shopProducts").innerHTML=html;
+}
+
+window.addToCart=(id)=>{
+const p=productCache.find(x=>x.id===id);
+if(!p)return;
+
+if(!cart[id]){
+cart[id]={id:p.id,name:p.name,price:Number(p.price),qty:0};
+}
+cart[id].qty++;
+renderCart();
+};
+
+window.changeQty=(id,change)=>{
+if(!cart[id])return;
+cart[id].qty+=change;
+if(cart[id].qty<=0)delete cart[id];
+renderCart();
+};
+
+function renderCart(){
+const entries=Object.values(cart);
+let total=0;
+
+if(!entries.length){
+$("cartItems").innerHTML="आपका Cart खाली है।";
+$("cartTotal").textContent="कुल: ₹0.00";
+return;
+}
+
+let html="";
+
+entries.forEach(p=>{
+const amount=p.price*p.qty;
+total+=amount;
+
+html+=`
+<div class="item">
+<b>${escapeHtml(p.name)}</b>
+<br>${money(p.price)} प्रति सामान
+<div class="qty-controls">
+<button onclick="changeQty('${p.id}',-1)">−</button>
+<span>${p.qty}</span>
+<button onclick="changeQty('${p.id}',1)">+</button>
+<span style="margin-left:auto;font-weight:bold">${money(amount)}</span>
+</div>
+</div>`;
+});
+
+$("cartItems").innerHTML=html;
+$("cartTotal").textContent="कुल: "+money(total);
+}
+
+/* CUSTOMER CHECKOUT - ALL CREDIT */
+
+window.checkout=async()=>{
 try{
 if(!currentUser)throw Error("पहले Login करें");
+if(!currentProfile.phone)throw Error("पहले अपना मोबाइल नंबर सेव करें");
 
-const product=$("product").value.trim();
-const qty=Number($("qty").value);
-const price=Number($("price").value);
+const entries=Object.values(cart);
+if(!entries.length)throw Error("पहले सामान Cart में जोड़ें");
 
-if(!product||qty<=0||price<=0||
-!Number.isFinite(qty)||!Number.isFinite(price)){
-throw Error("सामान, सही मात्रा और कीमत भरें");
-}
+const batch=writeBatch(db);
+const orderId=doc(collection(db,"purchases")).id;
 
-if(!currentProfile.phone){
-throw Error("पहले अपना मोबाइल नंबर सेव करें");
-}
+entries.forEach(p=>{
+const ref=doc(collection(db,"purchases"));
 
-const total=qty*price;
-
-await addDoc(collection(db,"purchases"),{
+batch.set(ref,{
 uid:currentUser.uid,
 customerName:currentProfile.name||"",
 customerPhone:currentProfile.phone||"",
 customerEmail:currentUser.email,
-product:product,
-qty:qty,
-price:price,
-total:total,
-payment:$("payment").value,
+product:p.name,
+productId:p.id,
+qty:p.qty,
+price:p.price,
+total:p.qty*p.price,
+payment:"उधार",
+orderId:orderId,
 createdAt:serverTimestamp()
 });
+});
 
-$("saveMsg").textContent="खरीदारी सेव हो गई!";
+await batch.commit();
 
-$("product").value="";
-$("qty").value=1;
-$("price").value="";
-updateTotal();
+cart={};
+renderCart();
 
+$("cartMsg").textContent="Order सफलतापूर्वक सेव हो गया! यह रकम उधार में जुड़ गई है।";
+
+await loadCustomerAccount();
 await loadMine();
 
 }catch(e){
-$("saveMsg").textContent=e.message;
+$("cartMsg").textContent=e.message;
 }
 };
+
+/* CUSTOMER ACCOUNT BALANCE */
+
+async function loadCustomerAccount(){
+try{
+const [purchaseSnap,paymentSnap]=await Promise.all([
+getDocs(query(collection(db,"purchases"),where("uid","==",currentUser.uid))),
+getDocs(query(collection(db,"payments"),where("uid","==",currentUser.uid)))
+]);
+
+let total=0,paid=0;
+
+purchaseSnap.forEach(d=>{
+total+=Number(d.data().total)||0;
+});
+
+paymentSnap.forEach(d=>{
+paid+=Number(d.data().amount)||0;
+});
+
+$("myTotal").textContent=money(total);
+$("myPaid").textContent=money(paid);
+$("myBalance").textContent=money(Math.max(0,total-paid));
+
+let html="<hr><b>मेरे जमा पेमेंट</b>";
+
+paymentSnap.forEach(d=>{
+const p=d.data();
+html+=`<div class="item">${money(p.amount)} — ${dateText(p.createdAt)}<br>${escapeHtml(p.note||"पेमेंट जमा")}</div>`;
+});
+
+$("myPaymentHistory").innerHTML=
+html+(paymentSnap.empty?"<p>अभी कोई पेमेंट जमा नहीं हुआ।</p>":"");
+
+}catch(e){
+$("myPaymentHistory").textContent=e.message;
+}
+}
 
 /* CUSTOMER PURCHASE HISTORY */
 
 async function loadMine(){
 try{
-const q=query(
+const snap=await getDocs(query(
 collection(db,"purchases"),
 where("uid","==",currentUser.uid)
-);
+));
 
-const snap=await getDocs(q);
-let html="",sum=0,credit=0;
+let html="";
 
 snap.forEach(item=>{
 const d=item.data();
-const total=Number(d.total)||0;
-sum+=total;
-
-if(d.payment==="उधार")credit+=total;
 
 html+=`
 <div class="item">
 <b>${escapeHtml(d.product)}</b> × ${d.qty}
-<br>₹${total.toFixed(2)}
-<br>पेमेंट: ${escapeHtml(d.payment)}
+<br>कुल: ${money(d.total)}
+<br><span class="pill">उधार</span>
+<br><span class="small">${dateText(d.createdAt)}</span>
 </div>`;
 });
 
-$("myPurchases").innerHTML=
-html||"अभी कोई खरीदारी नहीं है।";
+$("myPurchases").innerHTML=html||"अभी कोई खरीदारी नहीं है।";
 
 }catch(e){
 $("myPurchases").textContent=e.message;
@@ -399,180 +654,161 @@ $("myPurchases").textContent=e.message;
 
 window.loadAdmin=async()=>{
 try{
-if(!currentUser||currentUser.uid!==OWNER_UID){
+if(!currentUser||currentUser.uid!==OWNER_UID)
 throw Error("Admin access नहीं है");
-}
 
-const [userSnap,purchaseSnap]=await Promise.all([
+const [userSnap,purchaseSnap,paymentSnap]=await Promise.all([
 getDocs(collection(db,"users")),
-getDocs(collection(db,"purchases"))
+getDocs(collection(db,"purchases")),
+getDocs(collection(db,"payments"))
 ]);
 
-const users={};
+customerCache={};
+balanceCache={};
 
-userSnap.forEach(item=>{
-const d=item.data();
-users[item.id]=d;
+userSnap.forEach(d=>{
+customerCache[d.id]={id:d.id,...d.data()};
 });
 
-let sum=0,cash=0,credit=0;
-const customerTotals={};
-
-let html="<table><tr><th>ग्राहक</th><th>मोबाइल</th><th>सामान</th><th>Qty</th><th>कुल</th><th>पेमेंट</th></tr>";
+let purchaseTotal=0,paidTotal=0;
+const totals={};
 
 purchaseSnap.forEach(item=>{
 const d=item.data();
-const total=Number(d.total)||0;
-sum+=total;
+const amount=Number(d.total)||0;
+purchaseTotal+=amount;
 
-if(d.payment==="नकद")cash+=total;
-if(d.payment==="उधार")credit+=total;
-
-const user=users[d.uid]||{};
-const name=user.name||d.customerName||"ग्राहक";
-const phone=user.phone||d.customerPhone||"नंबर नहीं दिया";
-
-if(!customerTotals[d.uid]){
-customerTotals[d.uid]={
-name:name,
-phone:phone,
-total:0,
-credit:0,
-cash:0
-};
-}
-
-customerTotals[d.uid].total+=total;
-
-if(d.payment==="उधार"){
-customerTotals[d.uid].credit+=total;
-}
-
-if(d.payment==="नकद"){
-customerTotals[d.uid].cash+=total;
-}
-
-html+=`
-<tr>
-<td>${escapeHtml(name)}</td>
-<td>${escapeHtml(phone)}</td>
-<td>${escapeHtml(d.product)}</td>
-<td>${d.qty}</td>
-<td>₹${total.toFixed(2)}</td>
-<td>${escapeHtml(d.payment)}</td>
-</tr>`;
+if(!totals[d.uid])totals[d.uid]={total:0,paid:0};
+totals[d.uid].total+=amount;
 });
 
-$("allPurchases").innerHTML=
-html+"</table>";
+paymentSnap.forEach(item=>{
+const d=item.data();
+const amount=Number(d.amount)||0;
+paidTotal+=amount;
 
-$("sales").textContent="₹"+sum.toFixed(2);
-$("cashTotal").textContent="₹"+cash.toFixed(2);
-$("creditTotal").textContent="₹"+credit.toFixed(2);
+if(!totals[d.uid])totals[d.uid]={total:0,paid:0};
+totals[d.uid].paid+=amount;
+});
 
-/* ALL REGISTERED CUSTOMERS */
+let remainingTotal=0;
+
+Object.keys(customerCache).forEach(uid=>{
+const t=totals[uid]||{total:0,paid:0};
+const balance=Math.max(0,t.total-t.paid);
+
+balanceCache[uid]=balance;
+remainingTotal+=balance;
+});
+
+$("sales").textContent=money(purchaseTotal);
+$("paidTotal").textContent=money(paidTotal);
+$("balanceTotal").textContent=money(remainingTotal);
+
+/* PRODUCT LIST */
+
+productCache=await getProducts();
+renderAdminProducts();
+
+/* CUSTOMER LIST */
 
 let customerHTML="";
+let selectHTML='<option value="">ग्राहक चुनें</option>';
 
-userSnap.forEach(item=>{
-const d=item.data();
-const uid=item.id;
-
-const totals=customerTotals[uid]||{
-total:0,credit:0,cash:0
-};
+Object.values(customerCache).forEach(u=>{
+const t=totals[u.id]||{total:0,paid:0};
+const balance=Math.max(0,t.total-t.paid);
 
 customerHTML+=`
 <div class="customerBox">
-<b>${escapeHtml(d.name||"नाम उपलब्ध नहीं")}</b>
-<br>📱 ${escapeHtml(d.phone||"मोबाइल नंबर नहीं दिया")}
-<br>कुल खरीदारी: ₹${totals.total.toFixed(2)}
-<br>💰 कुल उधार: ₹${totals.credit.toFixed(2)}
-<button class="dark" onclick="showCustomer('${uid}')">
-पूरा हिसाब देखें
-</button>
+<b>${escapeHtml(u.name||"नाम उपलब्ध नहीं")}</b>
+<br>📱 ${escapeHtml(u.phone||"मोबाइल नंबर नहीं दिया")}
+<br>कुल खरीदारी: ${money(t.total)}
+<br>जमा पेमेंट: ${money(t.paid)}
+<br><b>बाकी उधार: ${money(balance)}</b>
+<button class="dark" onclick="showCustomer('${u.id}')">पूरा हिसाब देखें</button>
 </div>`;
+
+selectHTML+=`<option value="${u.id}">${escapeHtml(u.name||"ग्राहक")} - ${escapeHtml(u.phone||"नंबर नहीं")}</option>`;
 });
 
 $("customerList").innerHTML=
-customerHTML||"अभी कोई ग्राहक रजिस्टर नहीं है।";
+customerHTML||"अभी कोई ग्राहक नहीं है।";
+
+$("paymentCustomer").innerHTML=selectHTML;
+
+renderAllPurchases(purchaseSnap);
 
 }catch(e){
 $("allPurchases").textContent=e.message;
 }
 };
 
-/* CUSTOMER FULL DETAIL */
-
-window.showCustomer=async(uid)=>{
-try{
-const userSnap=await getDocs(query(
-collection(db,"users"),
-where("uid","==",uid)
-));
-
-let customer={};
-
-if(!userSnap.empty){
-customer=userSnap.docs[0].data();
-}
-
-const snap=await getDocs(query(
-collection(db,"purchases"),
-where("uid","==",uid)
-));
-
-let html="",total=0,credit=0,cash=0;
+function renderAllPurchases(snap){
+let html="<table><tr><th>ग्राहक</th><th>मोबाइल</th><th>सामान</th><th>Qty</th><th>कुल</th><th>तारीख</th></tr>";
 
 snap.forEach(item=>{
 const d=item.data();
-const amount=Number(d.total)||0;
-
-total+=amount;
-
-if(d.payment==="उधार")credit+=amount;
-if(d.payment==="नकद")cash+=amount;
+const u=customerCache[d.uid]||{};
 
 html+=`
-<div class="item">
-<b>${escapeHtml(d.product)}</b>
-<br>मात्रा: ${d.qty}
-<br>कीमत: ₹${Number(d.price||0).toFixed(2)}
-<br>कुल: ₹${amount.toFixed(2)}
-<br>पेमेंट: ${escapeHtml(d.payment)}
-</div>`;
+<tr>
+<td>${escapeHtml(u.name||d.customerName||"ग्राहक")}</td>
+<td>${escapeHtml(u.phone||d.customerPhone||"नंबर नहीं")}</td>
+<td>${escapeHtml(d.product)}</td>
+<td>${d.qty}</td>
+<td>${money(d.total)}</td>
+<td>${dateText(d.createdAt)}</td>
+</tr>`;
 });
 
-$("customerDetail").innerHTML=`
-<b>नाम:</b> ${escapeHtml(customer.name||"")}
-<br><b>मोबाइल:</b> ${escapeHtml(customer.phone||"नंबर उपलब्ध नहीं")}
-<hr>
-<b>कुल खरीदारी:</b> ₹${total.toFixed(2)}
-<br><b>नकद:</b> ₹${cash.toFixed(2)}
-<br><b>कुल उधार:</b> ₹${credit.toFixed(2)}
-<hr>
-${html||"इस ग्राहक की अभी कोई खरीदारी नहीं है।"}
-`;
-
-$("customerDetailCard").scrollIntoView({behavior:"smooth"});
-
-}catch(e){
-$("customerDetail").textContent=e.message;
-}
-};
-
-/* HTML SECURITY */
-
-function escapeHtml(s){
-return String(s??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-})[c]);
+$("allPurchases").innerHTML=html+"</table>";
 }
 
-</script>
-</body>
-</html>
+/* PAYMENT CUSTOMER SELECTION */
+
+$("paymentCustomer").addEventListener("change",()=>{
+const uid=$("paymentCustomer").value;
+
+if(!uid){
+$("selectedBalance").textContent="";
+return;
+}
+
+$("selectedBalance").textContent=
+"इस ग्राहक का बाकी उधार: "+money(balanceCache[uid]||0);
+});
+
+/* OWNER RECEIVES PAYMENT */
+
+window.recordPayment=async()=>{
+try{
+if(!currentUser||currentUser.uid!==OWNER_UID)
+throw Error("केवल Owner पेमेंट दर्ज कर सकता है");
+
+const uid=$("paymentCustomer").value;
+const amount=Number($("receivedAmount").value);
+const note=$("paymentNote").value.trim();
+
+if(!uid)throw Error("पहले ग्राहक चुनें");
+if(!Number.isFinite(amount)||amount<=0)
+throw Error("सही पेमेंट रकम लिखें");
+
+const balance=balanceCache[uid]||0;
+
+if(balance<=0)throw Error("इस ग्राहक का कोई बकाया नहीं है");
+if(amount>balance)throw Error("पेमेंट बाकी उधार से ज्यादा नहीं हो सकता");
+
+const user=customerCache[uid]||{};
+
+await addDoc(collection(db,"payments"),{
+uid:uid,
+customerName:user.name||"",
+customerPhone:user.phone||"",
+amount:amount,
+note:note||"पेमेंट जमा",
+createdAt:serverTimestamp(),
+receivedBy:currentUser.uid
+});
+
+$("paymentMsg").textContent="प
