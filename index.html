@@ -13,12 +13,13 @@ body{margin:0;font-family:Arial,sans-serif;background:#f2f6f3;color:#183326}
 header{background:#123b2a;color:white;padding:20px;text-align:center}
 header h2{margin:0}
 header p{margin:6px 0 0;color:#d3eadb}
-.container{max-width:700px;margin:auto;padding:15px}
+.container{max-width:800px;margin:auto;padding:15px}
 .card{background:white;padding:18px;border-radius:14px;margin:12px 0;box-shadow:0 2px 12px #0001}
 h3{margin-top:0;color:#145c37}
 input,select,button{width:100%;padding:13px;margin:7px 0;border:1px solid #ccd8cf;border-radius:9px;font-size:16px}
 button{background:#168348;color:white;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#e5eee8;color:#16452d}
+button.dark{background:#145c37}
 .amount{font-size:24px;font-weight:bold;color:#168348}
 .hidden{display:none}
 .small{font-size:13px;color:#66766b}
@@ -26,10 +27,16 @@ button.secondary{background:#e5eee8;color:#16452d}
 table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 .scroll{overflow-x:auto}
+.customerBox{padding:13px;border:1px solid #dce8df;border-radius:10px;margin:9px 0;background:#f9fcfa}
+.customerBox button{margin-top:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#edf6ef;padding:12px;border-radius:10px}
+.stat b{display:block;font-size:18px;color:#168348;margin-top:5px}
 </style>
 </head>
 
 <body>
+
 <header>
 <h2>🛒 KIRANA HISAB - UM</h2>
 <p>Digital Grocery Store Management</p>
@@ -39,11 +46,15 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 
 <div class="card" id="auth">
 <h3>Login / Register</h3>
+
 <input id="name" placeholder="आपका पूरा नाम (नए ग्राहक)">
+<input id="phone" type="tel" maxlength="10" placeholder="मोबाइल नंबर (10 अंक)">
 <input id="email" type="email" placeholder="Email Address">
 <input id="password" type="password" placeholder="Password">
+
 <button onclick="register()">नया अकाउंट बनाएँ</button>
 <button class="secondary" onclick="login()">Login करें</button>
+
 <p class="small" id="authMsg"></p>
 </div>
 
@@ -55,6 +66,14 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 </div>
 
 <div id="customer">
+
+<div class="card">
+<h3>👤 मेरी जानकारी</h3>
+<input id="profileName" placeholder="आपका नाम">
+<input id="profilePhone" type="tel" maxlength="10" placeholder="मोबाइल नंबर">
+<button onclick="saveProfile()">जानकारी सेव करें</button>
+<p class="small" id="profileMsg"></p>
+</div>
 
 <div class="card">
 <h3>➕ सामान की एंट्री</h3>
@@ -83,22 +102,38 @@ td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 <h3>📋 मेरी खरीदारी</h3>
 <div id="myPurchases">लोड हो रहा है...</div>
 </div>
+
 </div>
 
 <div id="admin" class="hidden">
 
 <div class="card">
 <h3>👑 Owner Admin Dashboard</h3>
+
 <div class="amount" id="sales">₹0.00</div>
 <p>कुल दर्ज खरीदारी</p>
-<div id="cashTotal"></div>
-<div id="creditTotal"></div>
+
+<div class="stats">
+<div class="stat">नकद<b id="cashTotal">₹0.00</b></div>
+<div class="stat">उधार<b id="creditTotal">₹0.00</b></div>
+</div>
+
+<button onclick="loadAdmin()">🔄 Refresh Report</button>
 </div>
 
 <div class="card">
-<h3>सभी ग्राहकों की खरीदारी</h3>
-<button onclick="loadAdmin()">Refresh Report</button>
+<h3>👥 सभी ग्राहक</h3>
+<div id="customerList">लोड हो रहा है...</div>
+</div>
+
+<div class="card">
+<h3>📊 सभी ग्राहकों की खरीदारी</h3>
 <div class="scroll" id="allPurchases"></div>
+</div>
+
+<div class="card" id="customerDetailCard">
+<h3>🔎 ग्राहक का पूरा हिसाब</h3>
+<div id="customerDetail">किसी ग्राहक को चुनें।</div>
 </div>
 
 </div>
@@ -140,7 +175,9 @@ const auth=getAuth(appFirebase);
 const db=getFirestore(appFirebase);
 
 const $=id=>document.getElementById(id);
+
 let currentUser=null;
+let currentProfile={};
 
 $("qty").addEventListener("input",updateTotal);
 $("price").addEventListener("input",updateTotal);
@@ -151,13 +188,21 @@ const price=Number($("price").value)||0;
 $("total").textContent="कुल: ₹"+(qty*price).toFixed(2);
 }
 
+function validPhone(phone){
+return /^[6-9][0-9]{9}$/.test(phone);
+}
+
+/* REGISTER */
+
 window.register=async()=>{
 try{
 const name=$("name").value.trim();
+const phone=$("phone").value.trim();
 const email=$("email").value.trim();
 const password=$("password").value;
 
 if(!name)throw Error("अपना नाम लिखें");
+if(!validPhone(phone))throw Error("सही 10 अंकों का मोबाइल नंबर लिखें");
 if(!email)throw Error("ईमेल लिखें");
 if(password.length<6)throw Error("पासवर्ड कम से कम 6 अक्षर का होना चाहिए");
 
@@ -166,15 +211,19 @@ const cred=await createUserWithEmailAndPassword(auth,email,password);
 await setDoc(doc(db,"users",cred.user.uid),{
 uid:cred.user.uid,
 name:name,
+phone:phone,
 email:cred.user.email,
 createdAt:serverTimestamp()
 });
 
 $("authMsg").textContent="अकाउंट बन गया!";
+
 }catch(e){
 $("authMsg").textContent=e.message;
 }
 };
+
+/* LOGIN */
 
 window.login=async()=>{
 try{
@@ -188,6 +237,8 @@ $("authMsg").textContent=e.message;
 
 window.logout=()=>signOut(auth);
 
+/* AUTH STATE */
+
 onAuthStateChanged(auth,async user=>{
 currentUser=user;
 
@@ -198,13 +249,70 @@ if(!user)return;
 
 const isAdmin=user.uid===OWNER_UID;
 
-$("welcome").textContent="नमस्ते, "+user.email;
+$("welcome").textContent=isAdmin
+?"नमस्ते, Owner"
+:"नमस्ते, ग्राहक";
+
 $("customer").classList.toggle("hidden",isAdmin);
 $("admin").classList.toggle("hidden",!isAdmin);
 
-if(isAdmin)loadAdmin();
-else loadMine();
+if(isAdmin){
+loadAdmin();
+}else{
+await loadProfile();
+await loadMine();
+}
 });
+
+/* CUSTOMER PROFILE */
+
+async function loadProfile(){
+try{
+const snap=await getDocs(query(
+collection(db,"users"),
+where("uid","==",currentUser.uid)
+));
+
+if(!snap.empty){
+currentProfile=snap.docs[0].data();
+}else{
+currentProfile={};
+}
+
+$("profileName").value=currentProfile.name||"";
+$("profilePhone").value=currentProfile.phone||"";
+
+}catch(e){
+$("profileMsg").textContent=e.message;
+}
+}
+
+window.saveProfile=async()=>{
+try{
+const name=$("profileName").value.trim();
+const phone=$("profilePhone").value.trim();
+
+if(!name)throw Error("नाम लिखें");
+if(!validPhone(phone))throw Error("सही 10 अंकों का मोबाइल नंबर लिखें");
+
+await setDoc(doc(db,"users",currentUser.uid),{
+uid:currentUser.uid,
+name:name,
+phone:phone,
+email:currentUser.email,
+updatedAt:serverTimestamp()
+},{merge:true});
+
+currentProfile={...currentProfile,name,phone};
+
+$("profileMsg").textContent="जानकारी सेव हो गई!";
+
+}catch(e){
+$("profileMsg").textContent=e.message;
+}
+};
+
+/* ADD PURCHASE */
 
 window.addPurchase=async()=>{
 try{
@@ -219,10 +327,16 @@ if(!product||qty<=0||price<=0||
 throw Error("सामान, सही मात्रा और कीमत भरें");
 }
 
+if(!currentProfile.phone){
+throw Error("पहले अपना मोबाइल नंबर सेव करें");
+}
+
 const total=qty*price;
 
 await addDoc(collection(db,"purchases"),{
 uid:currentUser.uid,
+customerName:currentProfile.name||"",
+customerPhone:currentProfile.phone||"",
 customerEmail:currentUser.email,
 product:product,
 qty:qty,
@@ -233,16 +347,20 @@ createdAt:serverTimestamp()
 });
 
 $("saveMsg").textContent="खरीदारी सेव हो गई!";
+
 $("product").value="";
 $("qty").value=1;
 $("price").value="";
 updateTotal();
+
 await loadMine();
 
 }catch(e){
 $("saveMsg").textContent=e.message;
 }
 };
+
+/* CUSTOMER PURCHASE HISTORY */
 
 async function loadMine(){
 try{
@@ -252,16 +370,19 @@ where("uid","==",currentUser.uid)
 );
 
 const snap=await getDocs(q);
-let html="",sum=0;
+let html="",sum=0,credit=0;
 
 snap.forEach(item=>{
 const d=item.data();
-sum+=Number(d.total)||0;
+const total=Number(d.total)||0;
+sum+=total;
+
+if(d.payment==="उधार")credit+=total;
 
 html+=`
 <div class="item">
 <b>${escapeHtml(d.product)}</b> × ${d.qty}
-<br>₹${Number(d.total).toFixed(2)}
+<br>₹${total.toFixed(2)}
 <br>पेमेंट: ${escapeHtml(d.payment)}
 </div>`;
 });
@@ -274,19 +395,32 @@ $("myPurchases").textContent=e.message;
 }
 }
 
+/* OWNER DASHBOARD */
+
 window.loadAdmin=async()=>{
 try{
 if(!currentUser||currentUser.uid!==OWNER_UID){
 throw Error("Admin access नहीं है");
 }
 
-const snap=await getDocs(collection(db,"purchases"));
+const [userSnap,purchaseSnap]=await Promise.all([
+getDocs(collection(db,"users")),
+getDocs(collection(db,"purchases"))
+]);
 
-let html="<table><tr><th>Customer</th><th>सामान</th><th>Qty</th><th>कुल</th><th>पेमेंट</th></tr>";
+const users={};
+
+userSnap.forEach(item=>{
+const d=item.data();
+users[item.id]=d;
+});
 
 let sum=0,cash=0,credit=0;
+const customerTotals={};
 
-snap.forEach(item=>{
+let html="<table><tr><th>ग्राहक</th><th>मोबाइल</th><th>सामान</th><th>Qty</th><th>कुल</th><th>पेमेंट</th></tr>";
+
+purchaseSnap.forEach(item=>{
 const d=item.data();
 const total=Number(d.total)||0;
 sum+=total;
@@ -294,9 +428,34 @@ sum+=total;
 if(d.payment==="नकद")cash+=total;
 if(d.payment==="उधार")credit+=total;
 
+const user=users[d.uid]||{};
+const name=user.name||d.customerName||"ग्राहक";
+const phone=user.phone||d.customerPhone||"नंबर नहीं दिया";
+
+if(!customerTotals[d.uid]){
+customerTotals[d.uid]={
+name:name,
+phone:phone,
+total:0,
+credit:0,
+cash:0
+};
+}
+
+customerTotals[d.uid].total+=total;
+
+if(d.payment==="उधार"){
+customerTotals[d.uid].credit+=total;
+}
+
+if(d.payment==="नकद"){
+customerTotals[d.uid].cash+=total;
+}
+
 html+=`
 <tr>
-<td>${escapeHtml(d.customerEmail)}</td>
+<td>${escapeHtml(name)}</td>
+<td>${escapeHtml(phone)}</td>
 <td>${escapeHtml(d.product)}</td>
 <td>${d.qty}</td>
 <td>₹${total.toFixed(2)}</td>
@@ -304,15 +463,105 @@ html+=`
 </tr>`;
 });
 
-$("allPurchases").innerHTML=html+"</table>";
+$("allPurchases").innerHTML=
+html+"</table>";
+
 $("sales").textContent="₹"+sum.toFixed(2);
-$("cashTotal").textContent="नकद: ₹"+cash.toFixed(2);
-$("creditTotal").textContent="उधार: ₹"+credit.toFixed(2);
+$("cashTotal").textContent="₹"+cash.toFixed(2);
+$("creditTotal").textContent="₹"+credit.toFixed(2);
+
+/* ALL REGISTERED CUSTOMERS */
+
+let customerHTML="";
+
+userSnap.forEach(item=>{
+const d=item.data();
+const uid=item.id;
+
+const totals=customerTotals[uid]||{
+total:0,credit:0,cash:0
+};
+
+customerHTML+=`
+<div class="customerBox">
+<b>${escapeHtml(d.name||"नाम उपलब्ध नहीं")}</b>
+<br>📱 ${escapeHtml(d.phone||"मोबाइल नंबर नहीं दिया")}
+<br>कुल खरीदारी: ₹${totals.total.toFixed(2)}
+<br>💰 कुल उधार: ₹${totals.credit.toFixed(2)}
+<button class="dark" onclick="showCustomer('${uid}')">
+पूरा हिसाब देखें
+</button>
+</div>`;
+});
+
+$("customerList").innerHTML=
+customerHTML||"अभी कोई ग्राहक रजिस्टर नहीं है।";
 
 }catch(e){
 $("allPurchases").textContent=e.message;
 }
 };
+
+/* CUSTOMER FULL DETAIL */
+
+window.showCustomer=async(uid)=>{
+try{
+const userSnap=await getDocs(query(
+collection(db,"users"),
+where("uid","==",uid)
+));
+
+let customer={};
+
+if(!userSnap.empty){
+customer=userSnap.docs[0].data();
+}
+
+const snap=await getDocs(query(
+collection(db,"purchases"),
+where("uid","==",uid)
+));
+
+let html="",total=0,credit=0,cash=0;
+
+snap.forEach(item=>{
+const d=item.data();
+const amount=Number(d.total)||0;
+
+total+=amount;
+
+if(d.payment==="उधार")credit+=amount;
+if(d.payment==="नकद")cash+=amount;
+
+html+=`
+<div class="item">
+<b>${escapeHtml(d.product)}</b>
+<br>मात्रा: ${d.qty}
+<br>कीमत: ₹${Number(d.price||0).toFixed(2)}
+<br>कुल: ₹${amount.toFixed(2)}
+<br>पेमेंट: ${escapeHtml(d.payment)}
+</div>`;
+});
+
+$("customerDetail").innerHTML=`
+<b>नाम:</b> ${escapeHtml(customer.name||"")}
+<br><b>मोबाइल:</b> ${escapeHtml(customer.phone||"नंबर उपलब्ध नहीं")}
+<hr>
+<b>कुल खरीदारी:</b> ₹${total.toFixed(2)}
+<br><b>नकद:</b> ₹${cash.toFixed(2)}
+<br><b>कुल उधार:</b> ₹${credit.toFixed(2)}
+<hr>
+${html||"इस ग्राहक की अभी कोई खरीदारी नहीं है।"}
+`;
+
+$("customerDetailCard").scrollIntoView({behavior:"smooth"});
+
+}catch(e){
+$("customerDetail").textContent=e.message;
+}
+};
+
+/* HTML SECURITY */
 
 function escapeHtml(s){
 return String(s??"").replace(/[&<>"']/g,c=>({
