@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "KIRANA HISAB – UM",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "KIRANA HISAB",
+  "start_url": "/",
+  "theme_color": "#123b2a",
+  "description": "Grocery Billing, Udhaari Management, Customer Accounts and Payment Records.",
+  "id": "kirana-hisab-um"
+}
