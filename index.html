@@ -6,27 +6,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123b2a">
 <title>KIRANA HISAB - UM</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f6f3;color:#183326}
 header{background:#123b2a;color:white;padding:20px;text-align:center}
 header h2{margin:0}
 header p{margin:6px 0 0;color:#d3eadb}
-.container{max-width:850px;margin:auto;padding:14px}
+.container{max-width:900px;margin:auto;padding:14px}
 .card{background:white;padding:17px;border-radius:14px;margin:12px 0;box-shadow:0 2px 12px #0001}
 h3{margin-top:0;color:#145c37}
 input,select,button{width:100%;padding:13px;margin:7px 0;border:1px solid #ccd8cf;border-radius:9px;font-size:16px}
 button{background:#168348;color:white;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#e5eee8;color:#16452d}
-button.danger{background:#b83232}
-button.dark{background:#145c37}
+button.danger{background:#b83232;color:white}
 button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
 .small{font-size:13px;color:#66766b;white-space:pre-wrap;overflow-wrap:anywhere}
 .error{color:#b83232;font-weight:bold}
 .success{color:#168348;font-weight:bold}
 .amount{font-size:25px;font-weight:bold;color:#168348}
-.item{border-bottom:1px solid #e5eae6;padding:12px 0}
 .product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .product-card{border:1px solid #dce8df;border-radius:12px;padding:12px;background:#fbfdfb}
 .product-card h4{margin:5px 0;color:#145c37}
@@ -38,7 +37,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .stat{background:#edf6ef;padding:13px;border-radius:10px}
 .stat b{display:block;font-size:19px;color:#168348;margin-top:6px}
 .customerBox{padding:13px;border:1px solid #dce8df;border-radius:10px;margin:9px 0;background:#f9fcfa}
-table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
 td,th{padding:9px;border-bottom:1px solid #ddd;text-align:left}
 th{background:#edf6ef}
 .scroll{overflow-x:auto}
@@ -47,19 +46,22 @@ th{background:#edf6ef}
 hr{border:0;border-top:1px solid #e1e8e3;margin:14px 0}
 .password-wrap{display:flex;gap:7px;align-items:center}
 .password-wrap input{flex:1;min-width:0}
-.password-wrap button{width:105px;flex-shrink:0;margin:7px 0;padding:12px 5px}
+.password-wrap button{width:90px;flex-shrink:0;margin:7px 0;padding:12px 5px}
 .link-btn{background:none;color:#145c37;text-decoration:underline;padding:8px}
+.status-box{padding:10px;background:#fff8e8;border-radius:8px;color:#72520c;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(min-width:600px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
-<body>
 
+<body>
 <header>
 <h2>🛒 KIRANA HISAB - UM</h2>
 <p>Digital Grocery Store Management</p>
 </header>
 
 <div class="container">
+
+<div id="fatalMsg" class="card hidden error"></div>
 
 <!-- OWNER LOGIN -->
 <div class="card" id="ownerLogin">
@@ -75,6 +77,7 @@ hr{border:0;border-top:1px solid #e1e8e3;margin:14px 0}
 <p class="small" id="ownerMsg" aria-live="polite"></p>
 <hr>
 <button class="secondary" onclick="showRegistration()">Customer New Registration</button>
+<button class="link-btn" onclick="showCustomerLogin()">Customer Login</button>
 </div>
 
 <!-- CUSTOMER REGISTRATION -->
@@ -116,7 +119,6 @@ hr{border:0;border-top:1px solid #e1e8e3;margin:14px 0}
 
 <!-- MAIN APP -->
 <div id="app" class="hidden">
-
 <div class="card">
 <div id="welcome"></div>
 <button class="secondary" onclick="logout()">Logout</button>
@@ -143,7 +145,8 @@ hr{border:0;border-top:1px solid #e1e8e3;margin:14px 0}
 बाकी उधार
 <b class="amount" id="myBalance">₹0.00</b>
 </div>
-<div id="myPaymentHistory" class="small"></div>
+<h4>पेमेंट हिस्ट्री</h4>
+<div id="myPaymentHistory" class="small">लोड हो रहा है...</div>
 </div>
 
 <div class="card">
@@ -179,7 +182,7 @@ hr{border:0;border-top:1px solid #e1e8e3;margin:14px 0}
 <div class="stat">बाकी उधार<b id="balanceTotal">₹0.00</b></div>
 </div>
 <button class="secondary" onclick="loadAdmin()">🔄 Refresh Dashboard</button>
-<p class="small" id="adminMsg"></p>
+<p class="small" id="adminMsg" aria-live="polite"></p>
 </div>
 
 <div class="card">
@@ -231,18 +234,33 @@ hr{border:0;border-top:1px solid #e1e8e3;margin:14px 0}
 </div>
 </div>
 
+<script>
+window.addEventListener("error",function(e){
+ const box=document.getElementById("fatalMsg");
+ if(box){
+  box.classList.remove("hidden");
+  box.textContent="ऐप में JavaScript Error:\n"+(e.message||"अज्ञात Error");
+ }
+});
+window.addEventListener("unhandledrejection",function(e){
+ const box=document.getElementById("fatalMsg");
+ if(box){
+  box.classList.remove("hidden");
+  box.textContent="Firebase/ऐप Error:\n"+(e.reason?.message||String(e.reason||"अज्ञात Error"));
+ }
+});
+</script>
+
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-
 import {
  getAuth,createUserWithEmailAndPassword,
  signInWithEmailAndPassword,signOut,onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-
 import {
  getFirestore,collection,addDoc,getDocs,doc,
  setDoc,getDoc,query,where,serverTimestamp,
- deleteDoc,updateDoc,writeBatch
+ deleteDoc,updateDoc
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 /* FIREBASE CONFIG */
@@ -257,54 +275,44 @@ const firebaseConfig={
 
 const OWNER_UID="9RhTUQZ94aPorjtabUFTzqENHPo2";
 
-const firebaseApp=initializeApp(firebaseConfig);
-const auth=getAuth(firebaseApp);
-const db=getFirestore(firebaseApp);
-
 const $=id=>document.getElementById(id);
 
-let currentUser=null;
-let currentProfile={};
+let auth,db,currentUser=null,currentProfile={};
 let cart={};
 let productCache=[];
 let customerCache={};
 let balanceCache={};
+let allPurchasesCache=[];
+let allPaymentsCache=[];
 let busy=false;
 let registering=false;
+let authReady=false;
 
 function money(n){
  return "₹"+(Number(n)||0).toFixed(2);
 }
-
 function validPhone(p){
  return /^[6-9][0-9]{9}$/.test(p);
 }
-
 function escapeHtml(s){
  return String(s??"").replace(/[&<>"']/g,c=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  })[c]);
 }
-
 function dateText(ts){
  if(!ts)return "अभी";
- try{return ts.toDate().toLocaleString("hi-IN");}
- catch(e){return "अभी";}
+ try{
+  if(typeof ts.toDate==="function")return ts.toDate().toLocaleString("hi-IN");
+  if(ts instanceof Date)return ts.toLocaleString("hi-IN");
+  return "अभी";
+ }catch(e){return "अभी";}
 }
-
 function message(id,msg,error=false){
  const el=$(id);
  if(!el)return;
  el.textContent=msg;
  el.className=error?"small error":"small success";
 }
-
-function errorDetails(e){
- const code=e?.code||"कोई Error Code नहीं";
- const detail=e?.message||String(e)||"अज्ञात समस्या";
- return "समस्या: "+friendlyError(code)+"\nError Code: "+code+"\nविवरण: "+detail;
-}
-
 function friendlyError(code){
  const map={
   "auth/invalid-email":"Email सही नहीं है।",
@@ -319,39 +327,38 @@ function friendlyError(code){
   "auth/operation-not-allowed":"Firebase में Email/Password Login Enable करें।",
   "auth/invalid-api-key":"Firebase API Key सही नहीं है।",
   "permission-denied":"Firestore Rules ने अनुमति नहीं दी।",
-  "unavailable":"Firebase सर्वर उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।"
+  "unavailable":"Firebase सर्वर उपलब्ध नहीं है। इंटरनेट चेक करके दोबारा कोशिश करें।"
  };
  return map[code]||"Firebase या ऐप में समस्या आई है।";
 }
-
+function errorDetails(e){
+ const code=e?.code||"कोई Error Code नहीं";
+ const detail=e?.message||String(e)||"अज्ञात समस्या";
+ return "समस्या: "+friendlyError(code)+"\nError Code: "+code+"\nविवरण: "+detail;
+}
 function setBusy(value){
  busy=value;
  ["ownerLoginBtn","customerLoginBtn","registerBtn","checkoutBtn"].forEach(id=>{
   if($(id))$(id).disabled=value;
  });
 }
-
 function hideAllAuth(){
  $("ownerLogin").classList.add("hidden");
  $("registrationPage").classList.add("hidden");
  $("customerLogin").classList.add("hidden");
 }
-
 window.showOwnerLogin=()=>{
  hideAllAuth();
  $("ownerLogin").classList.remove("hidden");
 };
-
 window.showRegistration=()=>{
  hideAllAuth();
  $("registrationPage").classList.remove("hidden");
 };
-
 window.showCustomerLogin=()=>{
  hideAllAuth();
  $("customerLogin").classList.remove("hidden");
 };
-
 window.togglePassword=(id,btn)=>{
  const field=$(id);
  if(field.type==="password"){
@@ -367,8 +374,9 @@ window.togglePassword=(id,btn)=>{
 window.ownerLogin=async()=>{
  if(busy)return;
  setBusy(true);
- message("ownerMsg","Login हो रहा है...");
+ message("ownerMsg","Firebase से Login जाँचा जा रहा है...");
  try{
+  if(!auth)throw new Error("Firebase शुरू नहीं हुआ। पेज Refresh करें।");
   const email=$("ownerEmail").value.trim();
   const password=$("ownerPassword").value;
   if(!email)throw new Error("Owner Email लिखें।");
@@ -377,9 +385,9 @@ window.ownerLogin=async()=>{
   const cred=await signInWithEmailAndPassword(auth,email,password);
   if(cred.user.uid!==OWNER_UID){
    await signOut(auth);
-   throw new Error("यह Owner अकाउंट नहीं है। कृपया Owner Email इस्तेमाल करें।");
+   throw new Error("यह Owner अकाउंट नहीं है। सही Owner Email से Login करें।");
   }
-  message("ownerMsg","Owner Login सफल!");
+  message("ownerMsg","Login सफल! Owner Dashboard खुल रहा है...");
  }catch(e){
   message("ownerMsg",errorDetails(e),true);
  }finally{
@@ -393,6 +401,7 @@ window.customerLogin=async()=>{
  setBusy(true);
  message("customerMsg","Login हो रहा है...");
  try{
+  if(!auth)throw new Error("Firebase शुरू नहीं हुआ। पेज Refresh करें।");
   const email=$("customerEmail").value.trim();
   const password=$("customerPassword").value;
   if(!email)throw new Error("Customer Email लिखें।");
@@ -429,12 +438,8 @@ window.registerCustomer=async()=>{
   if(password.length<6)throw new Error("Password कम से कम 6 अक्षर का होना चाहिए।");
 
   const cred=await createUserWithEmailAndPassword(auth,email,password);
-
   await setDoc(doc(db,"users",cred.user.uid),{
-   uid:cred.user.uid,
-   name:name,
-   phone:phone,
-   email:email,
+   uid:cred.user.uid,name,phone,email,
    createdAt:serverTimestamp()
   });
 
@@ -446,8 +451,7 @@ window.registerCustomer=async()=>{
  }catch(e){
   registering=false;
   message("regMsg",errorDetails(e),true);
-  if(auth.currentUser && auth.currentUser.uid!==OWNER_UID){
-   currentUser=auth.currentUser;
+  if(auth?.currentUser && auth.currentUser.uid!==OWNER_UID){
    try{await signOut(auth);}catch(ignore){}
    currentUser=null;
   }
@@ -462,13 +466,14 @@ window.logout=async()=>{
   await signOut(auth);
   cart={};
   currentProfile={};
+  currentUser=null;
  }catch(e){
   alert(errorDetails(e));
  }
 };
 
 /* AUTH STATE */
-onAuthStateChanged(auth,async user=>{
+async function handleAuthState(user){
  if(registering)return;
 
  if(!user){
@@ -476,41 +481,69 @@ onAuthStateChanged(auth,async user=>{
   $("app").classList.add("hidden");
   $("admin").classList.add("hidden");
   $("customer").classList.add("hidden");
-  showOwnerLogin();
+  if(authReady)showOwnerLogin();
   return;
  }
 
  currentUser=user;
+ $("app").classList.remove("hidden");
+ hideAllAuth();
 
- try{
-  if(user.uid===OWNER_UID){
-   hideAllAuth();
-   $("app").classList.remove("hidden");
-   $("customer").classList.add("hidden");
-   $("admin").classList.remove("hidden");
-   $("welcome").textContent="नमस्ते Owner 👑";
+ if(user.uid===OWNER_UID){
+  $("customer").classList.add("hidden");
+  $("admin").classList.remove("hidden");
+  $("welcome").textContent="नमस्ते Owner 👑";
+  message("adminMsg","Dashboard लोड हो रहा है...");
+  try{
    await loadAdmin();
-  }else{
-   await openCustomerApp();
+   message("adminMsg","Dashboard अपडेट हो गया।");
+  }catch(e){
+   message("adminMsg",errorDetails(e),true);
+   message("ownerMsg",errorDetails(e),true);
   }
- }catch(e){
-  const msg=errorDetails(e);
-  if(user.uid===OWNER_UID)message("adminMsg",msg,true);
-  else alert(msg);
+ }else{
+  $("admin").classList.add("hidden");
+  try{
+   await openCustomerApp();
+  }catch(e){
+   $("app").classList.add("hidden");
+   showCustomerLogin();
+   message("customerMsg",errorDetails(e),true);
+  }
  }
-});
+}
 
+function initFirebase(){
+ try{
+  const app=initializeApp(firebaseConfig);
+  auth=getAuth(app);
+  db=getFirestore(app);
+  onAuthStateChanged(auth,async user=>{
+   authReady=true;
+   await handleAuthState(user);
+  },e=>{
+   const msg=errorDetails(e);
+   $("fatalMsg").classList.remove("hidden");
+   $("fatalMsg").textContent=msg;
+   message("ownerMsg",msg,true);
+  });
+ }catch(e){
+  $("fatalMsg").classList.remove("hidden");
+  $("fatalMsg").textContent="Firebase शुरू नहीं हो पाया:\n"+errorDetails(e);
+ }
+}
+
+/* CUSTOMER APP */
 async function openCustomerApp(){
  if(!currentUser)return;
-
  const snap=await getDoc(doc(db,"users",currentUser.uid));
- currentProfile=snap.exists()?snap.data():{};
+ currentProfile=snap.exists()?snap.data():{
+  name:"Customer",phone:"",email:currentUser.email||""
+ };
 
- hideAllAuth();
  $("app").classList.remove("hidden");
  $("admin").classList.add("hidden");
  $("customer").classList.remove("hidden");
-
  $("welcome").textContent="नमस्ते "+(currentProfile.name||"Customer")+" 👋";
  $("profileName").value=currentProfile.name||"";
  $("profilePhone").value=currentProfile.phone||"";
@@ -522,6 +555,7 @@ async function openCustomerApp(){
 /* CUSTOMER PROFILE */
 window.saveProfile=async()=>{
  try{
+  if(!currentUser)throw new Error("पहले Login करें।");
   const name=$("profileName").value.trim();
   const phone=$("profilePhone").value.trim();
   if(!name)throw new Error("नाम लिखें।");
@@ -529,7 +563,7 @@ window.saveProfile=async()=>{
 
   await setDoc(doc(db,"users",currentUser.uid),{
    uid:currentUser.uid,name,phone,
-   email:currentUser.email,
+   email:currentUser.email||"",
    updatedAt:serverTimestamp()
   },{merge:true});
 
@@ -546,14 +580,12 @@ async function getProducts(){
  const snap=await getDocs(collection(db,"products"));
  return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
-
 window.clearProductForm=()=>{
  $("productId").value="";
  $("newProductName").value="";
  $("newProductPrice").value="";
  message("productMsg","");
 };
-
 window.saveProduct=async()=>{
  try{
   if(!currentUser||currentUser.uid!==OWNER_UID)
@@ -562,7 +594,6 @@ window.saveProduct=async()=>{
   const id=$("productId").value;
   const name=$("newProductName").value.trim();
   const price=Number($("newProductPrice").value);
-
   if(!name)throw new Error("सामान का नाम लिखें।");
   if(!Number.isFinite(price)||price<=0)throw new Error("सही कीमत लिखें।");
 
@@ -574,79 +605,7 @@ window.saveProduct=async()=>{
    await addDoc(collection(db,"products"),{...data,createdAt:serverTimestamp()});
    message("productMsg","नया सामान जुड़ गया!");
   }
-
-  $("productId").value="";
-  $("newProductName").value="";
-  $("newProductPrice").value="";
+  window.clearProductForm();
   await loadAdmin();
  }catch(e){
-  message("productMsg",errorDetails(e),true);
- }
-};
-
-window.editProduct=id=>{
- const p=productCache.find(x=>x.id===id);
- if(!p)return;
- $("productId").value=id;
- $("newProductName").value=p.name||"";
- $("newProductPrice").value=p.price||"";
- message("productMsg","बदलाव करके सामान सेव करें।");
- window.scrollTo({top:0,behavior:"smooth"});
-};
-
-window.removeProduct=async id=>{
- if(!confirm("क्या यह सामान हटाना चाहते हैं?"))return;
- try{
-  await deleteDoc(doc(db,"products",id));
-  await loadAdmin();
- }catch(e){
-  alert(errorDetails(e));
- }
-};
-
-function renderAdminProducts(){
- let html="";
- productCache.forEach(p=>{
-  html+=`<div class="customerBox">
-   <b>${escapeHtml(p.name)}</b><br>
-   <span class="product-price">${money(p.price)}</span>
-   <button onclick="editProduct('${p.id}')">✏️ Edit</button>
-   <button class="danger" onclick="removeProduct('${p.id}')">Delete</button>
-  </div>`;
- });
- $("adminProducts").innerHTML=html||"अभी कोई सामान नहीं जोड़ा गया है।";
-}
-
-/* CUSTOMER SHOP */
-async function loadShop(){
- productCache=await getProducts();
- renderShop();
-}
-
-function renderShop(){
- if(!productCache.length){
-  $("shopProducts").innerHTML="अभी दुकान में सामान उपलब्ध नहीं है।";
-  return;
- }
- let html='<div class="product-grid">';
- productCache.forEach(p=>{
-  html+=`<div class="product-card">
-   <h4>${escapeHtml(p.name)}</h4>
-   <div class="product-price">${money(p.price)}</div>
-   <button onclick="addToCart('${p.id}')">+ Cart में जोड़ें</button>
-  </div>`;
- });
- $("shopProducts").innerHTML=html+"</div>";
-}
-
-window.addToCart=id=>{
- const p=productCache.find(x=>x.id===id);
- if(!p)return;
- if(!cart[id])cart[id]={id:p.id,name:p.name,price:Number(p.price),qty:0};
- cart[id].qty++;
- renderCart();
-};
-
-window.changeQty=(id,change)=>{
- if(!cart[id])return;
- cart[
+  message("productMs
